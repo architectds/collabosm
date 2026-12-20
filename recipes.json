@@ -169,9 +169,12 @@
         "dir": "/content/vllm-unlimited-svg",
         "image_size": 2048,
         "crop_mode": false,
-        "max_model_len": 32768,
-        "max_num_seqs": 8,
-        "gpu_memory_utilization": 0.45
+        "max_model_len": 8192,
+        "max_num_seqs": 16,
+        "gpu_memory_utilization": 0.45,
+        "kv_cache_memory_bytes": 2147483648,
+        "async_scheduling": true,
+        "cudagraph_capture_sizes": "[1,2,4,8,12,16]"
       }
     }
   ],
@@ -349,25 +352,27 @@
       "env": {
         "VLLM_IMAGE_SIZE": 2048,
         "VLLM_CROP_MODE": 0,
-        "VLLM_MAX_MODEL_LEN": 32768,
-        "VLLM_MAX_NUM_SEQS": 8,
-        "VLLM_GPU_MEM_UTIL": 0.45,
+        "VLLM_MAX_MODEL_LEN": 8192,
+        "VLLM_MAX_NUM_SEQS": 16,
+        "VLLM_KV_MEM_BYTES": 2147483648,
+        "VLLM_ASYNC_SCHED": 1,
+        "VLLM_CUDAGRAPH_SIZES": "[1,2,4,8,12,16]",
         "VLLM_SPEC_NGRAM": 0
       },
       "why": {
-        "en": "Verified image-to-SVG vectorization model (baidu/Unlimited-SVG) served via vLLM 0.33.0 in 2048x2048 global DeepEncoder BF16 mode on L4 (24 GB). Uses 9.72 GiB VRAM (mem=0.45) and scales up to 8 concurrent images at 372 tok/s.",
-        "zh": "已实测验证的图片转矢量图模型（baidu/Unlimited-SVG），在 L4 (24 GB) 上通过 vLLM 0.33.0 以 2048x2048 全局 DeepEncoder BF16 模式运行。仅占 9.72 GiB 显存（mem=0.45），8 图并发实测 372 tok/s。"
+        "en": "Extreme-tuned image-to-SVG vectorization model (baidu/Unlimited-SVG) via vLLM 0.33.0 in 2048x2048 BF16 global mode on L4 (24 GB). Pins exact 2.0 GiB KV cache (8.72 GiB total VRAM, leaving 13.77 GiB free for co-resident DeepSeek-OCR) and scales to 16 concurrent images at 474.5 tok/s (2.43 s/image).",
+        "zh": "极限调优的图片转矢量图模型（baidu/Unlimited-SVG），在 L4 (24 GB) 上通过 vLLM 0.33.0 以 2048x2048 BF16 全局模式运行。精确锁 2.0 GiB KV Cache（总显存仅 8.72 GiB，旁留 13.77 GiB 给 DeepSeek-OCR 共跑），16 并发实测 474.5 tok/s（2.43 秒/图）。"
       },
       "facts": {
-        "weights": {"v": 6.21, "unit": "GiB", "measured": true, "src": "6,672,547,088 B single safetensors shard at baidu/Unlimited-SVG@63a509cb38ff64917dbc76662bf2fdf4856e47b2; downloaded in 21 s on Colab L4 (2026-12-20)"},
-        "engine_version": {"v": "vllm 0.33.0", "measured": true, "src": "vLLM 0.33.0 + torch 2.14.0 + nvidia-cudnn-cu13 9.24.0.43 installed via uv in 36 s on Colab L4 (2026-12-20)"},
-        "eta_min": {"v": 5, "unit": "min", "measured": true, "src": "Measured 4m 55s cold VM -> READY on Colab L4 (36s uv install + 21s HF download + 155s first vLLM load/CUDA graph capture; warm restart 82-94s), 2026-12-20"},
-        "vram_mib": {"v": 9955, "measured": true, "src": "nvidia-smi on NVIDIA L4 at --gpu-memory-utilization 0.45 (BF16, 2048x2048, max_num_seqs=8): 9,955 / 23,034 MiB (9.72 GiB), 2026-12-20"},
-        "decode_tps": {"v": 147.9, "unit": "tokens/s", "measured": true, "src": "8 real engineering-drawing images sequential (concurrency=1, BF16, 2048x2048, mem=0.45): 8.07 s/image avg, 147.9 agg tok/s (warm single-image up to 151 tok/s), 2026-12-20"},
-        "batch_tps": {"v": 372.0, "unit": "tokens/s", "measured": true, "src": "Same 8 images at concurrency=8 (BF16, 2048x2048, mem=0.45): 25.64 s total, 3.21 s/image (2.51x speedup over c=1; c=4 gave 296.1 tok/s / 4.09 s/image), 2026-12-20"},
-        "context": {"v": 32768, "measured": true, "src": "Configured --max-model-len 32768, verified live via /v1/models (2026-12-20)"},
-        "vision": {"v": true, "measured": true, "src": "DeepEncoder (SAM ViT-B + CLIP-L-14) patched to 2048x2048 global mode (1,062 prompt tokens/image; 1024x1024 degraded thin lines and failed 3D reconstruction), 2026-12-20"},
-        "concurrency": {"v": 8, "measured": true, "src": "Measured c=1 (147.9 tok/s) -> c=4 (296.1 tok/s) -> c=8 (372.0 tok/s, 8/8 valid XML) at mem=0.45; ngram=6 regressed to 43.5 tok/s and fp8 showed cross-boot geometry drift, so BF16 ngram=0 is kept as default, 2026-12-20"},
+        "weights": {"v": 6.21, "unit": "GiB", "measured": true, "src": "6,672,547,088 B single safetensors shard at baidu/Unlimited-SVG@63a509cb38ff64917dbc76662bf2fdf4856e47b2; downloaded in 21 s, loaded into L4 VRAM (6.24 GiB) in 4.60 s (2026-12-20)"},
+        "engine_version": {"v": "vllm 0.33.0", "measured": true, "src": "vLLM 0.33.0 + torch 2.14.0 + nvidia-cudnn-cu13 9.24.0.43 installed via uv in 36 s on Colab L4; warm engine init 6.74 s with 0.19 s compile (2026-12-20)"},
+        "eta_min": {"v": 5, "unit": "min", "measured": true, "src": "Measured 4m 55s cold VM -> READY on Colab L4 (36s uv + 21s HF download + 155s first compile; warm restart 73s total), 2026-12-20"},
+        "vram_mib": {"v": 8929, "measured": true, "src": "nvidia-smi on NVIDIA L4 with --kv-cache-memory-bytes 2147483648 (2.0 GiB -> 34,944 KV tokens, BF16, 2048x2048, graphs [1..16]): 8,929 / 23,034 MiB (8.72 GiB used, 13.77 GiB free for co-resident DeepSeek-OCR), 2026-12-20"},
+        "decode_tps": {"v": 148.5, "unit": "tokens/s", "measured": true, "src": "8 real engineering-drawing images sequential (c=1, BF16, 2048x2048, async-scheduling, 8192 ctx): 8.04 s/image avg, 148.5 agg tok/s (2026-12-20)"},
+        "batch_tps": {"v": 474.5, "unit": "tokens/s", "measured": true, "src": "16 real drawings at concurrency=16 with CUDA graphs [1,2,4,8,12,16] + --async-scheduling: 38.87 s total, 2.43 s/image (3.31x speedup over c=1; c=4=296.1, c=8=378.9 tok/s; 16/16 valid XML, 3D unique verified), 2026-12-20"},
+        "context": {"v": 8192, "measured": true, "src": "Configured --max-model-len 8192 (1,062 vision tokens + up to ~7,100 SVG output tokens; 60-photo benchmark averaged 1,820 output tokens), 2026-12-20"},
+        "vision": {"v": true, "measured": true, "src": "DeepEncoder (SAM ViT-B + CLIP-L-14) patched to 2048x2048 global mode (1024x1024 degraded thin lines and broke 3D reconstruction), 2026-12-20"},
+        "concurrency": {"v": 16, "measured": true, "src": "Measured c=1 (148.5) -> c=4 (296.1) -> c=8 (378.9) -> c=16 (474.5 tok/s, 2.43 s/img) inside 8.23-8.72 GiB VRAM; ngram=6 regressed to 43.5 tok/s and online fp8 showed cross-boot geometry drift, 2026-12-20"},
         "host_ram": {"v": 53.0, "unit": "GiB", "measured": true, "src": "Colab standard L4 probe (236G disk free before download), 2026-12-20"}
       }
     }

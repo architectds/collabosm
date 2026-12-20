@@ -232,6 +232,9 @@ def launch_env(reg: dict, rid: str) -> dict:
             "VLLM_MAX_MODEL_LEN": v["max_model_len"],
             "VLLM_MAX_NUM_SEQS": v["max_num_seqs"],
             "VLLM_GPU_MEM_UTIL": v["gpu_memory_utilization"],
+            "VLLM_KV_MEM_BYTES": v.get("kv_cache_memory_bytes", ""),
+            "VLLM_ASYNC_SCHED": 1 if v.get("async_scheduling") else 0,
+            "VLLM_CUDAGRAPH_SIZES": v.get("cudagraph_capture_sizes", "[1,2,4,8]"),
             "VLLM_MIN_VRAM_GIB": g["min_vram_gib"],
         })
     env.update(r.get("env") or {})

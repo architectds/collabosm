@@ -43,8 +43,11 @@ class UnlimitedSvgRecipeTests(unittest.TestCase):
         self.assertEqual(env["MIN_VRAM_GIB"], "20")
         self.assertEqual(env["VLLM_VERSION"], "0.33.0")
         self.assertEqual(env["VLLM_IMAGE_SIZE"], "2048")
-        self.assertEqual(env["VLLM_MAX_NUM_SEQS"], "8")
-        self.assertEqual(env["VLLM_GPU_MEM_UTIL"], "0.45")
+        self.assertEqual(env["VLLM_MAX_MODEL_LEN"], "8192")
+        self.assertEqual(env["VLLM_MAX_NUM_SEQS"], "16")
+        self.assertEqual(env["VLLM_KV_MEM_BYTES"], "2147483648")
+        self.assertEqual(env["VLLM_ASYNC_SCHED"], "1")
+        self.assertEqual(env["VLLM_CUDAGRAPH_SIZES"], "[1,2,4,8,12,16]")
         for subcmd in ("env", "vmenv"):
             proc = subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "recipe.py"), subcmd, RECIPE_ID],

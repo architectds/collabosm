@@ -8,9 +8,12 @@ VLLM_TORCH_VERSION=${VLLM_TORCH_VERSION:-2.14.0}
 VLLM_CUDNN_VERSION=${VLLM_CUDNN_VERSION:-9.24.0.43}
 VLLM_IMAGE_SIZE=${VLLM_IMAGE_SIZE:-2048}
 VLLM_CROP_MODE=${VLLM_CROP_MODE:-0}
-VLLM_MAX_MODEL_LEN=${VLLM_MAX_MODEL_LEN:-32768}
-VLLM_MAX_NUM_SEQS=${VLLM_MAX_NUM_SEQS:-4}
-VLLM_GPU_MEM_UTIL=${VLLM_GPU_MEM_UTIL:-0.85}
+VLLM_MAX_MODEL_LEN=${VLLM_MAX_MODEL_LEN:-8192}
+VLLM_MAX_NUM_SEQS=${VLLM_MAX_NUM_SEQS:-16}
+VLLM_GPU_MEM_UTIL=${VLLM_GPU_MEM_UTIL:-0.45}
+VLLM_KV_MEM_BYTES=${VLLM_KV_MEM_BYTES:-}
+VLLM_ASYNC_SCHED=${VLLM_ASYNC_SCHED:-1}
+VLLM_CUDAGRAPH_SIZES=${VLLM_CUDAGRAPH_SIZES:-[1,2,4,8,12,16]}
 VLLM_QUANTIZATION=${VLLM_QUANTIZATION:-}
 VLLM_SPEC_NGRAM=${VLLM_SPEC_NGRAM:-0}
 VLLM_MIN_VRAM_GIB=${VLLM_MIN_VRAM_GIB:-20}
@@ -140,11 +143,19 @@ vllm_svg_start() {
   if [[ -n "${VLLM_QUANTIZATION:-}" ]]; then
     extra+=(--quantization "$VLLM_QUANTIZATION")
   fi
+  if [[ -n "${VLLM_KV_MEM_BYTES:-}" ]]; then
+    extra+=(--kv-cache-memory-bytes "$VLLM_KV_MEM_BYTES")
+  else
+    extra+=(--gpu-memory-utilization "$VLLM_GPU_MEM_UTIL")
+  fi
+  if [[ "${VLLM_ASYNC_SCHED:-0}" == "1" ]]; then
+    extra+=(--async-scheduling)
+  fi
   if [[ "${VLLM_SPEC_NGRAM:-0}" != "0" ]]; then
     extra+=(--speculative-config "{\"method\":\"ngram\",\"num_speculative_tokens\":${VLLM_SPEC_NGRAM},\"prompt_lookup_max\":5}")
   fi
 
-  say "starting vLLM serve on loopback :$PORT (model=$MODEL_ID img=${VLLM_IMAGE_SIZE} seqs=${VLLM_MAX_NUM_SEQS} mem=${VLLM_GPU_MEM_UTIL} quant=${VLLM_QUANTIZATION:-bf16} ngram=${VLLM_SPEC_NGRAM})"
+  say "starting vLLM serve on loopback :$PORT (model=$MODEL_ID img=${VLLM_IMAGE_SIZE} len=${VLLM_MAX_MODEL_LEN} seqs=${VLLM_MAX_NUM_SEQS} kv_bytes=${VLLM_KV_MEM_BYTES:-auto} mem=${VLLM_GPU_MEM_UTIL} async=${VLLM_ASYNC_SCHED} quant=${VLLM_QUANTIZATION:-bf16} ngram=${VLLM_SPEC_NGRAM})"
   nohup "$VLLM_BIN" serve "$MODEL_DIR" \
     --served-model-name "$MODEL_ID" \
     --host 127.0.0.1 \
@@ -156,8 +167,7 @@ vllm_svg_start() {
     --limit-mm-per-prompt '{"image":1}' \
     --max-model-len "$VLLM_MAX_MODEL_LEN" \
     --max-num-seqs "$VLLM_MAX_NUM_SEQS" \
-    --gpu-memory-utilization "$VLLM_GPU_MEM_UTIL" \
-    --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,4,8]}' \
+    --compilation-config "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\",\"cudagraph_capture_sizes\":${VLLM_CUDAGRAPH_SIZES}}" \
     "${extra[@]}" \
     > "$LOG" 2>&1 &
   VLLM_PROC='vllm serve'
