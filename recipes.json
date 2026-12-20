@@ -1,8 +1,23 @@
 {
   "schema": 1,
-  "updated": "2026-10-10",
+  "updated": "2026-12-20",
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
+    {
+      "id": "l4",
+      "card": "L4-24G",
+      "accelerator": "L4",
+      "shape": "st",
+      "vram_gb": 24,
+      "ram_gb": 53,
+      "min_vram_gib": 20,
+      "cu_per_hour": 2.73,
+      "facts": {
+        "cu_per_hour": {"v": 2.73, "measured": true, "src": "Colab /tun/m/ccu-info consumptionRateHourly with standard L4 as the account's only assignment, 2026-12-20"},
+        "vram": {"v": 22.0, "unit": "GiB", "measured": true, "src": "restore.py probe on NVIDIA L4 (cc 8.9, 23,034 MiB total via nvidia-smi), 2026-12-20"},
+        "ram": {"v": 53.0, "unit": "GiB", "measured": true, "src": "restore.py probe on Colab standard L4 shape (shape=hm returns 400 Bad Request), 2026-12-20"}
+      }
+    },
     {
       "id": "a100-40g",
       "card": "A100-40G",
@@ -127,6 +142,36 @@
         "vision": false,
         "context": 131072,
         "reserve_mb": 2048
+      }
+    },
+    {
+      "id": "unlimited-svg",
+      "name": "Unlimited-SVG",
+      "short": "vLLM BF16 (3.3B MoE)",
+      "params": "3.3B-A570M MoE + DeepEncoder",
+      "quant": "BF16 (DeepSeek-OCR / DeepSeek-V2 MoE, 64 routed + 2 shared experts, top-6)",
+      "engine": "vllm",
+      "repo": "baidu/Unlimited-SVG",
+      "branch": "main",
+      "revision": "63a509cb38ff64917dbc76662bf2fdf4856e47b2",
+      "dir": "/content/models/unlimited-svg",
+      "served_id": "unlimited-svg",
+      "bytes": 6672547088,
+      "native_ctx": 32768,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "version": "0.33.0",
+        "torch_version": "2.14.0",
+        "cudnn_version": "9.24.0.43",
+        "dir": "/content/vllm-unlimited-svg",
+        "image_size": 2048,
+        "crop_mode": false,
+        "max_model_len": 32768,
+        "max_num_seqs": 8,
+        "gpu_memory_utilization": 0.45
       }
     }
   ],
@@ -293,6 +338,37 @@
         "responses_api": {"v": false, "measured": true, "src": "Pinned Project Maya v1.0.30 `serve/server.py` route inspection: chat completions are exposed; no `/v1/responses` route is implemented."},
         "quantization": {"v": "IQ3_S gate/up; IQ4_XS down; Q5_K sensitive tensors; Q6 attention", "measured": true, "src": "Four-shard Maya-L quant layout used in the 2026-10-10 trial; Maya-S and Maya-M are not substitutes for this measured profile."},
         "host_ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10."}
+      }
+    },
+    {
+      "id": "l4/unlimited-svg",
+      "gpu": "l4",
+      "model": "unlimited-svg",
+      "status": "verified",
+      "eta_min": 5,
+      "env": {
+        "VLLM_IMAGE_SIZE": 2048,
+        "VLLM_CROP_MODE": 0,
+        "VLLM_MAX_MODEL_LEN": 32768,
+        "VLLM_MAX_NUM_SEQS": 8,
+        "VLLM_GPU_MEM_UTIL": 0.45,
+        "VLLM_SPEC_NGRAM": 0
+      },
+      "why": {
+        "en": "Verified image-to-SVG vectorization model (baidu/Unlimited-SVG) served via vLLM 0.33.0 in 2048x2048 global DeepEncoder BF16 mode on L4 (24 GB). Uses 9.72 GiB VRAM (mem=0.45) and scales up to 8 concurrent images at 372 tok/s.",
+        "zh": "已实测验证的图片转矢量图模型（baidu/Unlimited-SVG），在 L4 (24 GB) 上通过 vLLM 0.33.0 以 2048x2048 全局 DeepEncoder BF16 模式运行。仅占 9.72 GiB 显存（mem=0.45），8 图并发实测 372 tok/s。"
+      },
+      "facts": {
+        "weights": {"v": 6.21, "unit": "GiB", "measured": true, "src": "6,672,547,088 B single safetensors shard at baidu/Unlimited-SVG@63a509cb38ff64917dbc76662bf2fdf4856e47b2; downloaded in 21 s on Colab L4 (2026-12-20)"},
+        "engine_version": {"v": "vllm 0.33.0", "measured": true, "src": "vLLM 0.33.0 + torch 2.14.0 + nvidia-cudnn-cu13 9.24.0.43 installed via uv in 36 s on Colab L4 (2026-12-20)"},
+        "eta_min": {"v": 5, "unit": "min", "measured": true, "src": "Measured 4m 55s cold VM -> READY on Colab L4 (36s uv install + 21s HF download + 155s first vLLM load/CUDA graph capture; warm restart 82-94s), 2026-12-20"},
+        "vram_mib": {"v": 9955, "measured": true, "src": "nvidia-smi on NVIDIA L4 at --gpu-memory-utilization 0.45 (BF16, 2048x2048, max_num_seqs=8): 9,955 / 23,034 MiB (9.72 GiB), 2026-12-20"},
+        "decode_tps": {"v": 147.9, "unit": "tokens/s", "measured": true, "src": "8 real engineering-drawing images sequential (concurrency=1, BF16, 2048x2048, mem=0.45): 8.07 s/image avg, 147.9 agg tok/s (warm single-image up to 151 tok/s), 2026-12-20"},
+        "batch_tps": {"v": 372.0, "unit": "tokens/s", "measured": true, "src": "Same 8 images at concurrency=8 (BF16, 2048x2048, mem=0.45): 25.64 s total, 3.21 s/image (2.51x speedup over c=1; c=4 gave 296.1 tok/s / 4.09 s/image), 2026-12-20"},
+        "context": {"v": 32768, "measured": true, "src": "Configured --max-model-len 32768, verified live via /v1/models (2026-12-20)"},
+        "vision": {"v": true, "measured": true, "src": "DeepEncoder (SAM ViT-B + CLIP-L-14) patched to 2048x2048 global mode (1,062 prompt tokens/image; 1024x1024 degraded thin lines and failed 3D reconstruction), 2026-12-20"},
+        "concurrency": {"v": 8, "measured": true, "src": "Measured c=1 (147.9 tok/s) -> c=4 (296.1 tok/s) -> c=8 (372.0 tok/s, 8/8 valid XML) at mem=0.45; ngram=6 regressed to 43.5 tok/s and fp8 showed cross-boot geometry drift, so BF16 ngram=0 is kept as default, 2026-12-20"},
+        "host_ram": {"v": 53.0, "unit": "GiB", "measured": true, "src": "Colab standard L4 probe (236G disk free before download), 2026-12-20"}
       }
     }
   ]

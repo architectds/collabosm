@@ -37,8 +37,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
-# what serves the model on the box: our ExLlamaV3 API, Strata, or Project Maya
-ENGINES = ("exl3", "strata", "maya")
+# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, or vLLM
+ENGINES = ("exl3", "strata", "maya", "vllm")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -132,6 +132,19 @@ def validate(reg: dict) -> list:
                 out.append("model %s: maya.gpu must be a non-negative integer index" % m.get("id"))
             if not isinstance(maya.get("vision"), bool) or maya.get("vision") is not False or m.get("vision") is not False:
                 out.append("model %s: Maya currently requires text-only vision=false" % m.get("id"))
+        if m.get("engine") == "vllm":
+            v = m.get("vllm") or {}
+            for key in ("version", "torch_version", "cudnn_version", "dir"):
+                if not v.get(key):
+                    out.append("model %s: vllm.%s missing" % (m.get("id"), key))
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: vllm model revision must be a pinned 40-character commit" % m.get("id"))
+            for key in ("image_size", "max_model_len", "max_num_seqs"):
+                if isinstance(v.get(key), bool) or not isinstance(v.get(key), int) or v[key] <= 0:
+                    out.append("model %s: vllm.%s must be a positive integer" % (m.get("id"), key))
+            util = v.get("gpu_memory_utilization")
+            if isinstance(util, bool) or not isinstance(util, (int, float)) or not (0.1 <= util <= 0.98):
+                out.append("model %s: vllm.gpu_memory_utilization must be in [0.1, 0.98]" % m.get("id"))
         # bootstrap.sh keeps one pack per directory (its .collabosm-revision marker)
         if m.get("dir") in dirs:
             out.append("models %s and %s share %s" % (dirs[m["dir"]], m.get("id"), m["dir"]))
@@ -206,6 +219,20 @@ def launch_env(reg: dict, rid: str) -> dict:
             "MAYA_MIN_VRAM_GIB": maya["min_vram_gib"],
             "MAYA_RESERVE_MB": maya["reserve_mb"],
             "MAYA_VISION": 1 if maya["vision"] else 0,
+        })
+    elif m.get("engine") == "vllm":
+        v = m["vllm"]
+        env.update({
+            "VLLM_DIR": v["dir"],
+            "VLLM_VERSION": v["version"],
+            "VLLM_TORCH_VERSION": v["torch_version"],
+            "VLLM_CUDNN_VERSION": v["cudnn_version"],
+            "VLLM_IMAGE_SIZE": v["image_size"],
+            "VLLM_CROP_MODE": 1 if v.get("crop_mode") else 0,
+            "VLLM_MAX_MODEL_LEN": v["max_model_len"],
+            "VLLM_MAX_NUM_SEQS": v["max_num_seqs"],
+            "VLLM_GPU_MEM_UTIL": v["gpu_memory_utilization"],
+            "VLLM_MIN_VRAM_GIB": g["min_vram_gib"],
         })
     env.update(r.get("env") or {})
     return {k: _scalar(v) for k, v in env.items()}

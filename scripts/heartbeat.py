@@ -86,8 +86,8 @@ def _collabosm_heartbeat():
         beat["disk_free_gib"] = None
 
     # the model server, from inside the VM: no tunnel in the way
-    # ours (api_server.py), or the Strata-derived server used by Strata and Maya
-    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata'"))}
+    # ours (api_server.py), Strata/Maya (serve/server.py), or vLLM (vllm serve)
+    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serv[e]'"))}
     code, _, ms = http("http://127.0.0.1:%d/health" % port)
     server.update(health=code, ms=ms)
     key = read("/content/api-key.txt")

@@ -61,6 +61,9 @@ nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader | s
 if [ "${ENGINE:-exl3}" = "maya" ]; then
   . /content/maya.sh
   maya_install || fail "Maya install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "vllm" ]; then
+  . /content/vllm_svg.sh
+  vllm_svg_install || fail "vLLM-SVG install (see the lines above)"
 elif [ "${ENGINE:-exl3}" = "strata" ]; then
   . /content/strata.sh
   strata_install || fail "Strata install (see the lines above)"
@@ -131,9 +134,11 @@ fi   # ExLlamaV3 / Strata
 # settings as up.sh resolved them, overrides included.
 status "stage=env"
 fixed="RECIPE MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CACHE_QUANT CPU_CACHE_GB
-       RECURRENT_CACHE_GB NDT GCS PORT VISION YARN_FACTOR CONCURRENCY MTP NGRAM
+       RECURRENT_CACHE_GB NDT GCS PORT VISION YARN_FACTOR CONCURRENCY MTP NGRAM ENGINE
        MAYA_DIR MAYA_DATA_DIR MAYA_MODEL_DIR MAYA_REPO MAYA_COMMIT MAYA_MODEL MAYA_MODEL_REPO
-       MAYA_MODEL_REVISION MAYA_CONTEXT MAYA_RESERVE_MB MAYA_GPU MAYA_MIN_DISK_GIB MAYA_MIN_VRAM_GIB MAYA_ENGINE"
+       MAYA_MODEL_REVISION MAYA_CONTEXT MAYA_RESERVE_MB MAYA_GPU MAYA_MIN_DISK_GIB MAYA_MIN_VRAM_GIB MAYA_ENGINE
+       VLLM_DIR VLLM_VERSION VLLM_TORCH_VERSION VLLM_CUDNN_VERSION VLLM_IMAGE_SIZE VLLM_CROP_MODE
+       VLLM_MAX_MODEL_LEN VLLM_MAX_NUM_SEQS VLLM_GPU_MEM_UTIL VLLM_QUANTIZATION VLLM_SPEC_NGRAM VLLM_MIN_VRAM_GIB"
 {
   for k in $fixed; do printf '%s=%q\n' "$k" "${!k-}"; done
   # and whatever else the recipe carries (EXL3_VISION_PINNED, ...), as up.sh wrote it

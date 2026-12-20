@@ -39,6 +39,7 @@ for pid in $(pgrep -f 'bash /content/serve.sh' 2>/dev/null); do
 done
 pkill -f 'api_serve[r].py' 2>/dev/null || true
 pkill -f 'serve/serve[r].py --engine strata' 2>/dev/null || true
+pkill -f 'vllm serv[e]' 2>/dev/null || true
 pkill -f 'cloudflare[d]' 2>/dev/null || true
 sleep 2
 
@@ -48,6 +49,11 @@ if [ "${ENGINE:-exl3}" = "maya" ]; then
   say "starting Maya for ${RECIPE:-no recipe} (${MAYA_MODEL:-Maya-L}, context ${MAYA_CONTEXT:-32768})"
   maya_start || { status "stage=serve_failed"; exit 1; }
   PROC="$MAYA_PROC"
+elif [ "${ENGINE:-exl3}" = "vllm" ]; then
+  . /content/vllm_svg.sh
+  say "starting vLLM-SVG for ${RECIPE:-no recipe} (${MODEL_ID:-unlimited-svg}, img=${VLLM_IMAGE_SIZE:-2048}, seqs=${VLLM_MAX_NUM_SEQS:-4})"
+  vllm_svg_start || { status "stage=serve_failed"; exit 1; }
+  PROC="$VLLM_PROC"
 elif [ "${ENGINE:-exl3}" = "strata" ]; then
   # Strata's own server (strata.sh): same port, same key, same tunnel below
   . /content/strata.sh
